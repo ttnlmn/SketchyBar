@@ -957,7 +957,11 @@ void bar_manager_handle_space_change(struct bar_manager* bar_manager, bool force
     bar_manager->bars[i]->sid = mission_control_index(dsid);
 
     bool was_shown = bar_manager->bars[i]->shown;
-    bar_manager->bars[i]->shown = SLSSpaceGetType(g_connection, dsid) != 4 || bar_manager->show_in_fullscreen;
+    bool fullscreen = SLSSpaceGetType(g_connection, dsid) == 4;
+    // A bar that is not sticky belongs to its space: it stays there, and slides away and back with it.
+    bool stays = fullscreen && was_shown && !bar_manager->sticky && !bar_manager->show_in_fullscreen;
+    if (stays) dsid = bar_manager->bars[i]->dsid;
+    bar_manager->bars[i]->shown = stays || !fullscreen || bar_manager->show_in_fullscreen;
 
     bar_manager->needs_ordering |= !was_shown && bar_manager->bars[i]->shown;
     force_refresh |= !was_shown && bar_manager->bars[i]->shown;
