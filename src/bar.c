@@ -8,7 +8,8 @@
 extern int workspace_display_notch_height(uint32_t did);
 
 bool bar_draws_item(struct bar* bar, struct bar_item* bar_item) {
-    if (!bar_item->drawing || !bar->shown || bar->hidden) return false;
+    if (!bar_item->drawing || !bar->shown) return false;
+    if (bar->hidden && bar_item->position == POSITION_POPUP) return false;
 
     if (((bar_item->associated_display > 0
           && (!(bar_item->associated_display & (1 << bar->adid))))
@@ -507,7 +508,7 @@ static CGRect bar_get_frame(struct bar *bar) {
 }
 
 void bar_resize(struct bar* bar) {
-  if (bar->hidden || !bar->shown) {
+  if (!bar->shown) {
     window_move(&bar->window, g_nirvana);
     return;
   };
@@ -522,8 +523,16 @@ void bar_set_hidden(struct bar* bar, bool hidden) {
   if (bar->hidden == hidden) return;
   bar->hidden = hidden;
   
-  if (hidden) window_move(&bar->window, g_nirvana);
-  else bar_resize(bar);
+  // Clear instead of moved away: nothing to draw again, everything comes back at once. A clear window takes no click.
+  SLSDisableUpdate(g_connection);
+  SLSSetWindowAlpha(g_connection, bar->window.id, hidden ? 0.f : 1.f);
+  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+    struct bar_item* bar_item = g_bar_manager.bar_items[i];
+    if (bar_item->position == POSITION_POPUP) continue;
+    struct window* window = bar_item_get_window(bar_item, bar->adid);
+    if (window && window->id) SLSSetWindowAlpha(g_connection, window->id, hidden ? 0.f : 1.f);
+  }
+  SLSReenableUpdate(g_connection);
 }
 
 static void bar_create_window(struct bar* bar) {
