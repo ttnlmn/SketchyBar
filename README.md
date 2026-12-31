@@ -1,6 +1,7 @@
-> **This is a fork of [FelixKratz/SketchyBar](https://github.com/FelixKratz/SketchyBar).** The branch `seamless` is the last release plus two changes, tried on macOS 26:
+> **This is a fork of [FelixKratz/SketchyBar](https://github.com/FelixKratz/SketchyBar).** The branch `seamless` is the last release plus three changes, tried on macOS 26:
 > - the bar stays on screen when the session is unlocked;
-> - `--bar hidden=off` brings it back at once instead of item by item.
+> - `--bar hidden=off` brings it back at once instead of item by item;
+> - with `sticky=off`, the bar stays on the desktop when an application takes the full screen, and slides away and back with it.
 >
 > `master` follows the original. Everything else, and the thanks, belong there.
 
