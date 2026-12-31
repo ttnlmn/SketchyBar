@@ -1,3 +1,9 @@
+> **This is a fork of [FelixKratz/SketchyBar](https://github.com/FelixKratz/SketchyBar).** The branch `seamless` is the last release plus two changes, tried on macOS 26:
+> - the bar stays on screen when the session is unlocked;
+> - `--bar hidden=off` brings it back at once instead of item by item.
+>
+> `master` follows the original. Everything else, and the thanks, belong there.
+
 <p align="center">
   <img src="images/Sbar.svg" />
 </p>
