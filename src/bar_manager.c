@@ -1026,6 +1026,10 @@ void bar_manager_handle_system_will_sleep(struct bar_manager* bar_manager) {
 }
 
 void bar_manager_handle_system_woke(struct bar_manager* bar_manager) {
+  // Unlocking sends the same event as waking. The displays did not change then: rebuilding every window hides the bar for seconds.
+  static bool rebuild = false;
+  bool slept = rebuild || bar_manager->sleeps;
+  rebuild = bar_manager->sleeps;
   if (bar_manager->sleeps) {
     bar_manager->sleeps = false;
 
@@ -1040,7 +1044,11 @@ void bar_manager_handle_system_woke(struct bar_manager* bar_manager) {
     });
   }
 
-  bar_manager_display_changed(bar_manager);
+  if (slept) bar_manager_display_changed(bar_manager);
+  else {
+    bar_manager_refresh(bar_manager, false);
+    animator_renew_display_link(&bar_manager->animator);
+  }
   bar_manager_custom_events_trigger(bar_manager,
                                     COMMAND_SUBSCRIBE_SYSTEM_WOKE,
                                     NULL                          );
