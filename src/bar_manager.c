@@ -771,7 +771,34 @@ void bar_manager_display_added(struct bar_manager* bar_manager, uint32_t did) {
   bar_manager_display_changed(bar_manager);
 }
 
+// Without an active display there is nothing to draw on: every bar would be destroyed, and none made again.
+static bool bar_manager_misses_a_bar(struct bar_manager* bar_manager) {
+  uint32_t display_count = display_active_display_count();
+  if (display_count == 0) return false;
+
+  if (bar_manager->displays == DISPLAY_MAIN_PATTERN) {
+    return bar_manager->bar_count != 1
+           || bar_manager->bars[0]->adid < 1
+           || bar_manager->bars[0]->did != display_main_display_id();
+  }
+
+  int expected = 0;
+  for (uint32_t index = 1; index <= display_count; index++) {
+    if (bar_manager->displays & 1 << (index - 1)) expected++;
+  }
+  if (bar_manager->bar_count != expected) return true;
+
+  for (int i = 0; i < bar_manager->bar_count; i++) {
+    if (bar_manager->bars[i]->did
+        != display_arrangement_display_id(bar_manager->bars[i]->adid)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void bar_manager_display_changed(struct bar_manager* bar_manager) {
+  if (display_active_display_count() == 0) return;
   bar_manager->active_adid = display_active_display_adid();
 
   bar_manager_freeze(bar_manager);
@@ -1048,7 +1075,10 @@ void bar_manager_handle_system_woke(struct bar_manager* bar_manager) {
     });
   }
 
-  if (slept) bar_manager_display_changed(bar_manager);
+  // The displays may have gone and come back without a sleep being told: a bar lost meanwhile is made again.
+  if (slept || bar_manager_misses_a_bar(bar_manager)) {
+    bar_manager_display_changed(bar_manager);
+  }
   else {
     bar_manager_refresh(bar_manager, false);
     animator_renew_display_link(&bar_manager->animator);
